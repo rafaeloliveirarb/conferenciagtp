@@ -980,10 +980,13 @@ function consolidar(listas){
     if(!tem){ var pt=paletesTravessa(somaBase(x.emb.base), x.emb.c250, x.emb.c100), q2 = x.emb.qual===250 ? pt.p100 : pt.p250;
       if(q2>0){ var nk='Embalagem||'+outro+'||un'; soma[nk]={grupo:'Embalagem', nome:outro, unidade:'un', qtd:q2, origem:{'(total)':q2}, emb:{tipo:'pal',base:x.emb.base,c250:x.emb.c250,c100:x.emb.c100,qual:x.emb.qual===250?100:250}}; ordem.push(nk); tot[outro]=q2; } }
   } });
-  var og={'Piso':1,'Piso Alumínio':2,'Forração':3,'Tenda':4,'Estaqueamento':5,'Galpão TFS':6,'Treliça Q30':7,'Treliça Q50':8,'Diversos':9,'Avulso':10,'Opcionais':11,'Embalagem':12,'Ferramentas':13};
+  /* ordem de CARREGAMENTO: treliças primeiro (Q30 -> cubo -> grau -> sleeve -> talha -> pau de carga -> cinta -> Q50), depois o resto */
+  var og={'Treliça Q30':1,'Treliça Q50':2,'Piso':3,'Piso Alumínio':4,'Forração':5,'Tenda':6,'Estaqueamento':7,'Galpão TFS':8,'Diversos':9,'Avulso':10,'Opcionais':11,'Embalagem':12,'Ferramentas':13};
+  function pesoCarga(n){ var a=String(n||'').toUpperCase(), t=/TRELI|BOX\s*TRUSS/.test(a);
+    return t&&/Q\s*-?\s*30/.test(a)?0 : !t&&/\bCUBO/.test(a)?1 : !t&&/\bGRAU\b/.test(a)?2 : /SLIVE|SLEEVE|SLEVE/.test(a)?3 : /\bTALHA/.test(a)?4 : /PAU\s*DE\s*CARGA/.test(a)?5 : /CINTA[^A-Z]*(DE\s*)?ELEVA/.test(a)?6 : t&&/Q\s*-?\s*50/.test(a)?7 : t?8 : 9; }
   var out = ordem.map(function(k){ return soma[k]; }).filter(function(m){ return m.qtd>0; });
   out.forEach(function(m,i){ m._i=i; });
-  out.sort(function(a,b){ return ((og[a.grupo]||20)-(og[b.grupo]||20)) || (a._i-b._i); });
+  out.sort(function(a,b){ return ((og[a.grupo]||20)-(og[b.grupo]||20)) || (pesoCarga(a.nome)-pesoCarga(b.nome)) || (a._i-b._i); });
   return out;
 }
 function calcularTudo(){

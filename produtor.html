@@ -634,15 +634,7 @@ function telaDireto() {
     '<div class="cartao"><div class="cartao__corpo"><b>🔗 Direto do fornecedor</b>' +
       '<p class="peq mut" style="margin:2px 0 0">Material que o fornecedor entregou aqui na obra, sem passar pelo galpão da Plenart.</p></div></div>' +
     '<div class="aviso"><span>👉</span><div><b>Conte cada material e coloque quanto o fornecedor entregou</b> — use <b>−</b> e <b>+</b> ou digite. No fim, toque em <b>FINALIZAR</b>.</div></div>' +
-    '<div class="cartao"><div class="cartao__topo"><h3>📷 Foto da entrega</h3>' +
-      (itensBase._fotoCarga ? '<span class="selo">ok</span>' : '<span class="peq" style="color:#C62828;font-weight:800">obrigatória</span>') + '</div>' +
-      '<div class="cartao__corpo"><p class="peq mut" style="margin:0 0 8px">Tire 1 foto do material entregue — fica no registro de COMO chegou.</p>' +
-      '<div class="fotos">' +
-        (itensBase._fotoCarga ? '<span class="foto"><img src="' + itensBase._fotoCarga + '" class="js-ver" alt="Foto da entrega">' +
-          '<button class="foto__x" id="fc-x" aria-label="Apagar foto">✕</button></span>' : '') +
-        '<label class="btn-foto">📷 ' + (itensBase._fotoCarga ? 'TROCAR FOTO' : 'TIRAR FOTO') +
-          '<input type="file" accept="image/*" id="fc-in"></label>' +
-      '</div></div></div>' +
+    fotosCargaHtml('Fotos da entrega', 'Tire pelo menos 3 fotos do material entregue — fica no registro de COMO chegou.') +
     '<div class="cartao"><div class="cartao__topo"><h3>🔗 Entregue pelo fornecedor</h3>' +
       '<span class="peq mut" id="cont-itens">' + qtdNosso() + ' itens</span></div>' +
     '<div class="cartao__corpo"><div id="lista"></div></div></div>' +
@@ -653,14 +645,35 @@ function telaDireto() {
     '<p class="peq mut" style="text-align:center;margin-top:10px">Se não bater com o que o fornecedor disse que mandou, o coordenador recebe o alerta.</p>';
 }
 
+/* 📷 fotos do carregamento — no mínimo 3 (chegada, desmontagem e direto do fornecedor) */
+function fotosDe(cont) {
+  if (!cont) return [];
+  if (!cont._fotosCarga && cont._fotoCarga) cont._fotosCarga = [cont._fotoCarga];
+  return cont._fotosCarga || [];
+}
+function fotosCargaHtml(titulo, dica) {
+  var fs2 = fotosDe(itensBase);
+  return '<div class="cartao"><div class="cartao__topo"><h3>📷 ' + titulo + '</h3>' +
+    (fs2.length >= 3 ? '<span class="selo">✓ ' + fs2.length + ' fotos</span>' : '<span class="peq" style="color:#C62828;font-weight:800">mínimo 3 — faltam ' + (3 - fs2.length) + '</span>') + '</div>' +
+    '<div class="cartao__corpo"><p class="peq mut" style="margin:0 0 8px">' + dica + '</p>' +
+    '<div class="fotos">' +
+      fs2.map(function (f, i) {
+        return '<span class="foto"><img src="' + f + '" class="js-ver" alt="Foto ' + (i + 1) + '">' +
+          '<button class="foto__x js-fcx" data-f="' + i + '" aria-label="Apagar foto">✕</button></span>';
+      }).join('') +
+      '<label class="btn-foto">📷 ' + (fs2.length ? 'MAIS UMA FOTO' : 'TIRAR FOTO') +
+        '<input type="file" accept="image/*" id="fc-in"></label>' +
+    '</div></div></div>';
+}
+
 /* ---------- desenho das telas ---------- */
 function desenhar() {
+  aba === 'sobra' && (aba = 'volta');
   var h = '<div class="abas">' +
-      '<button class="aba' + (aba === 'chegada' ? ' on' : '') + '" data-aba="chegada">🚚 Chegada</button>' +
-      '<button class="aba' + (aba === 'volta' ? ' on' : '') + '" data-aba="volta">🔙 Volta' +
+      '<button class="aba' + (aba === 'chegada' ? ' on' : '') + '" data-aba="chegada">🏗️ MONTAGEM' +
+        (Object.keys(jaFeitas.chegada || {}).length ? ' ✓' : '') + '</button>' +
+      '<button class="aba' + (aba === 'volta' ? ' on' : '') + '" data-aba="volta">🚛 DESMONTAGEM' +
         (jaFeitas.voltas.length ? ' ✓' + (jaFeitas.voltas.length > 1 ? jaFeitas.voltas.length : '') : '') + '</button>' +
-      '<button class="aba' + (aba === 'sobra' ? ' on' : '') + '" data-aba="sobra">📦 Sobra' +
-        (jaFeitas.sobra ? ' ✓' : '') + '</button>' +
     '</div>' +
     '<div class="cartao"><div class="cartao__corpo">' +
       '<b>' + esc(evento.nome) + '</b>' +
@@ -669,13 +682,12 @@ function desenhar() {
         (evento.local ? esc(evento.local) + ' · ' : '') + fmtData(evento.data) + '</p>' +
     '</div></div>';
 
-  if (aba === 'sobra') { tela.innerHTML = h + telaSobra(); return ligarTudo(); }
   if (aba === 'volta') { tela.innerHTML = h + telaVolta(); return ligarTudo(); }
 
   /* 1) nenhum caminhão escolhido: lista os caminhões do evento */
   if (!cargaSel) {
-    h += '<div class="aviso"><span>ℹ️</span><div><b>Confira caminhão por caminhão.</b> ' +
-      'Toque no caminhão que acabou de chegar e confira só o que veio nele. ' +
+    h += '<div class="aviso"><span>ℹ️</span><div><b>Conferência da MONTAGEM — caminhão por caminhão, às cegas.</b> ' +
+      'Toque no caminhão que acabou de chegar e conte só o que veio nele, sem olhar lista. ' +
       'Chegando outro depois, você confere ele também.</div></div>' +
       '<button class="btn" id="btn-atualizar" style="margin-bottom:12px">🔄 ATUALIZAR — ver se saiu caminhão do galpão</button>';
     if (!cargas.length) {
@@ -779,9 +791,11 @@ function desenhar() {
         (feita.avaliacao && feita.avaliacao.comentario ? '<p class="peq" style="margin:4px 0 0">' + esc(feita.avaliacao.comentario) + '</p>' : '') +
         '</div></div>' : '') +
       (feita.dados && (feita.dados.foto_carga || feita.dados.descarga)
-        ? '<div class="cartao"><div class="cartao__corpo" style="display:flex;gap:12px;align-items:center">' +
-            (feita.dados.foto_carga ? '<img src="' + feita.dados.foto_carga + '" class="js-ver" style="width:70px;height:70px;object-fit:cover;border-radius:10px;border:2px solid #E4EAF2" alt="Foto da carga">' : '') +
-            '<span><b>📷 Foto da carga registrada</b>' +
+        ? '<div class="cartao"><div class="cartao__corpo" style="display:flex;gap:12px;align-items:center;flex-wrap:wrap">' +
+            (feita.dados.fotos_carga || (feita.dados.foto_carga ? [feita.dados.foto_carga] : [])).map(function (f9) {
+              return '<img src="' + f9 + '" class="js-ver" style="width:70px;height:70px;object-fit:cover;border-radius:10px;border:2px solid #E4EAF2" alt="Foto da carga">';
+            }).join('') +
+            '<span><b>📷 Foto(s) da carga registrada(s)</b>' +
             (feita.dados.descarga ? '<span class="peq mut" style="display:block">⏱ Conferência da descarga: ' + fmt(feita.dados.descarga.minutos) + ' min</span>' : '') +
             '</span></div></div>'
         : '') +
@@ -794,20 +808,12 @@ function desenhar() {
     return ligarTudo();
   }
 
-  h += '<div class="aviso"><span>👉</span><div><b>Conte cada item e coloque quanto chegou</b> — use <b>−</b> e <b>+</b> ou digite o número. ' +
+  h += '<div class="aviso"><span>👉</span><div><b>Conferência ÀS CEGAS: conte cada item e coloque quanto chegou, sem olhar lista</b> — use <b>−</b> e <b>+</b> ou digite o número. ' +
       'No fim, toque em <b>FINALIZAR</b>.' +
       (qtdTerc() ? ' O <b>🔗 terceirizado</b> fica num quadro separado, mais abaixo.' : '') +
       '</div></div>' +
-    /* 71: foto da carga como chegou — obrigatória */
-    '<div class="cartao"><div class="cartao__topo"><h3>📷 Foto da carga</h3>' +
-      (itensBase._fotoCarga ? '<span class="selo">ok</span>' : '<span class="peq" style="color:#C62828;font-weight:800">obrigatória</span>') + '</div>' +
-      '<div class="cartao__corpo"><p class="peq mut" style="margin:0 0 8px">Antes de contar, tire 1 foto do caminhão aberto com a carga — fica no registro de COMO a carga chegou.</p>' +
-      '<div class="fotos">' +
-        (itensBase._fotoCarga ? '<span class="foto"><img src="' + itensBase._fotoCarga + '" class="js-ver" alt="Foto da carga">' +
-          '<button class="foto__x" id="fc-x" aria-label="Apagar foto">✕</button></span>' : '') +
-        '<label class="btn-foto">📷 ' + (itensBase._fotoCarga ? 'TROCAR FOTO' : 'TIRAR FOTO') +
-          '<input type="file" accept="image/*" id="fc-in"></label>' +
-      '</div></div></div>' +
+    /* 71: fotos da carga como chegou — no mínimo 3 */
+    fotosCargaHtml('Fotos da carga', 'Antes de contar, tire pelo menos 3 fotos do caminhão aberto com a carga, por ângulos diferentes — fica no registro de COMO a carga chegou.') +
     '<div class="cartao"><div class="cartao__topo"><h3>📥 Chegou neste caminhão</h3>' +
       '<span class="peq mut" id="cont-itens">' + qtdNosso() + ' itens</span></div>' +
     '<div class="cartao__corpo"><div id="lista"></div></div></div>' +
@@ -824,50 +830,6 @@ function desenhar() {
   ligarTudo();
 }
 
-function telaSobra() {
-  var feita = jaFeitas.sobra;
-  if (feita) {
-    var itensF = (feita.itens || []).filter(function (i) { return num(i.qtd) > 0; });
-    return '<div class="aviso ok"><span>✅</span><div><b>Sobra enviada.</b><br>' +
-      'Em ' + fmtData(feita.finalizada_em) + (feita.responsavel ? ' por ' + esc(feita.responsavel) : '') + '.</div></div>' +
-      '<div class="cartao"><div class="cartao__topo"><h3>📦 A sobra que você declarou</h3>' +
-        '<span class="selo">enviada</span></div><div class="cartao__corpo">' +
-      (itensF.map(function (i) { return htmlItemFeito(i, false); }).join('') ||
-        '<p class="peq mut">Nenhuma sobra declarada.</p>') +
-      (feita.observacao ? '<p class="peq" style="margin-top:10px">📝 ' + esc(feita.observacao) + '</p>' : '') +
-      '</div></div>' + (feita.id ? blocoEmpresa(feita, 'A sobra está') : '');
-  }
-  itensBase = sobraBase;
-  var nomes = {};
-  produtosEv.forEach(function (p) { nomes[String(p.nome || '').trim().toUpperCase()] = p.nome; });
-
-  return '<div class="aviso"><span>ℹ️</span><div><b>Sobra do evento.</b> No fim do evento, informe o que ficou ' +
-      'sobrando para o Grupo Tendas Plenart recolher — é o total do evento, não precisa separar por caminhão. ' +
-      'Item todo usado ou já devolvido, deixe zerado. Está voltando algo que não está na lista? Acrescente lá embaixo.</div></div>' +
-    '<div class="cartao"><div class="cartao__topo"><h3>📦 Ficou sobrando</h3>' +
-      '<span class="peq mut" id="cont-itens">' + qtdNosso() + ' itens</span></div><div class="cartao__corpo">' +
-      '<div id="lista"></div></div></div>' +
-    blocoTerc('🔗 Material terceirizado que está voltando', 'Material de fornecedor. Informe tudo que está voltando — ele é devolvido ao fornecedor.') +
-    '<div class="cartao"><div class="cartao__corpo">' +
-      '<div class="add" style="margin-top:0">' +
-        '<h4>➕ Acrescentar produto que está voltando em sobra</h4>' +
-        '<datalist id="dl-produtos">' + Object.keys(nomes).sort().map(function (k) {
-          return '<option value="' + esc(nomes[k]) + '">'; }).join('') + '</datalist>' +
-        '<input class="entrada" id="add-nome" list="dl-produtos" placeholder="Nome do produto" autocomplete="off" style="margin-bottom:8px">' +
-        '<label class="chk-terc"><input type="checkbox" id="add-terc"> 🔗 É material terceirizado (de fornecedor)</label>' +
-        '<div class="add__linha">' +
-          '<input class="entrada" id="add-qtd" type="number" inputmode="numeric" min="0" placeholder="Qtd" style="width:96px;text-align:center">' +
-          '<input class="entrada" id="add-un" placeholder="UN" style="width:80px;text-align:center">' +
-          '<button class="btn btn--laranja" id="add-ok" style="flex:1;padding:10px">ACRESCENTAR</button>' +
-        '</div>' +
-      '</div>' +
-      campoObsNome('Ex.: material empilhado no portão 3') +
-    '</div></div>' +
-    '<button class="btn btn--laranja" id="enviar">📦 ENVIAR A SOBRA</button>';
-}
-
-/* 🔙 75: embarque de volta — o que SOBE no caminhão na desmontagem.
-   Depois que o galpão conta o retorno, aparece o cruzamento (o que sumiu na estrada). */
 /* o que o produtor declarou (embarque de volta / sobra) × o que o CONFERENTE contou na empresa */
 function blocoEmpresa(decl, rotulo) {
   var cg = todasCargas.filter(function (c) { return c.sentido === 'retorno' && c.conf_produtor_id === decl.id; })[0];
@@ -905,28 +867,35 @@ function blocoEmpresa(decl, rotulo) {
 function telaVolta() {
   var lista = jaFeitas.voltas || [];
   if (lista.length && !voltaNova) {
-    var h = '<div class="aviso ok"><span>✅</span><div><b>' + lista.length + ' embarque(s) de volta enviado(s).</b><br>' +
-      'Subiu mais material em outro caminhão? Faça um novo embarque.</div></div>' +
-      '<button class="btn btn--laranja" id="btn-nova-volta" style="margin-bottom:12px">➕ NOVO EMBARQUE (outro caminhão)</button>';
+    var h = '<div class="aviso ok"><span>✅</span><div><b>' + lista.length + ' conferência(s) da desmontagem enviada(s).</b><br>' +
+      'Subiu mais material em outro caminhão? Faça uma nova conferência.</div></div>' +
+      '<button class="btn btn--laranja" id="btn-nova-volta" style="margin-bottom:12px">➕ NOVA CONFERÊNCIA (outro caminhão)</button>';
     lista.slice().reverse().forEach(function (feita, k) {
       var itensF = (feita.itens || []).filter(function (i) { return num(i.qtd) > 0; });
-      h += '<div class="cartao"><div class="cartao__topo"><h3>🔙 Embarque ' + (lista.length - k) + '</h3>' +
+      h += '<div class="cartao"><div class="cartao__topo"><h3>🚛 Desmontagem — caminhão ' + (lista.length - k) + '</h3>' +
         '<span class="selo">' + (feita.pendenteEnvio ? 'no celular' : 'enviado') + '</span></div><div class="cartao__corpo">' +
         '<p class="peq mut" style="margin:0 0 6px">' + fmtData(feita.finalizada_em) + (feita.responsavel ? ' · ' + esc(feita.responsavel) : '') + '</p>' +
         (itensF.map(function (i) { return htmlItemFeito(i, false); }).join('') || '<p class="peq mut">Nada declarado.</p>') +
         (feita.observacao ? '<p class="peq" style="margin-top:10px">📝 ' + esc(feita.observacao) + '</p>' : '') +
         '</div></div>' + (feita.id ? blocoEmpresa(feita, 'Este embarque está') : '');
     });
+    if (jaFeitas.sobra) {
+      var sf = jaFeitas.sobra, itensS = (sf.itens || []).filter(function (i) { return num(i.qtd) > 0; });
+      h += '<div class="cartao"><div class="cartao__topo"><h3>📦 Sobra declarada (registro antigo)</h3><span class="selo">' + (sf.pendenteEnvio ? 'no celular' : 'enviado') + '</span></div><div class="cartao__corpo">' +
+        '<p class="peq mut" style="margin:0 0 6px">' + fmtData(sf.finalizada_em) + (sf.responsavel ? ' · ' + esc(sf.responsavel) : '') + '</p>' +
+        (itensS.map(function (i) { return htmlItemFeito(i, false); }).join('') || '<p class="peq mut">Nada declarado.</p>') + '</div></div>';
+    }
     return h;
   }
   if (!voltaBase) voltaBase = montar(produtosEv, {}, false, tercEv);
   itensBase = voltaBase;
   var nomes = {};
   produtosEv.forEach(function (p) { nomes[chaveN(p.nome)] = p.nome; });
-  return '<div class="aviso"><span>ℹ️</span><div><b>Embarque de volta (desmontagem).</b> ' +
-      'Conte o que está <b>SUBINDO no caminhão de volta</b> e digite. O galpão conta o retorno lá — ' +
-      'o que sumir na estrada aparece na comparação, com dono. Item que não está voltando agora, deixe zerado.</div></div>' +
-    '<div class="cartao"><div class="cartao__topo"><h3>🔙 Subiu no caminhão de volta</h3>' +
+  return '<div class="aviso"><span>ℹ️</span><div><b>Conferência da DESMONTAGEM — às cegas.</b> ' +
+      'Conte o que está <b>SUBINDO no caminhão</b> e digite, sem olhar o que veio na montagem. O galpão confere o retorno quando chegar — ' +
+      'o que não bater aparece na comparação, com dono. Item que não está subindo agora, deixe zerado: cada caminhão é uma conferência.</div></div>' +
+    fotosCargaHtml('Fotos do carregamento', 'Tire pelo menos 3 fotos do caminhão sendo carregado na desmontagem, por ângulos diferentes.') +
+    '<div class="cartao"><div class="cartao__topo"><h3>🚛 Subiu no caminhão</h3>' +
       '<span class="peq mut" id="cont-itens">' + qtdNosso() + ' itens</span></div><div class="cartao__corpo">' +
       '<div id="lista"></div></div></div>' +
     blocoTerc('🔗 Terceirizado embarcado', 'Material de fornecedor que está voltando no caminhão — ele é devolvido ao fornecedor.') +
@@ -945,7 +914,7 @@ function telaVolta() {
       '</div>' +
       campoObsNome('Ex.: ficou meia carga para o 2º caminhão') +
     '</div></div>' +
-    '<button class="btn btn--laranja" id="enviar">🔙 ENVIAR O EMBARQUE DE VOLTA</button>';
+    '<button class="btn btn--laranja" id="enviar">🚛 ENVIAR A CONFERÊNCIA DA DESMONTAGEM</button>';
 }
 
 /* 🔺 guia de montagem: a treliça Q30 separada por área (vem do quantificador) */
@@ -1116,12 +1085,7 @@ function htmlItemEdit(b, i) {
     '<span class="item__acoes">' +
       '<button class="btn-av js-avtog' + (b.avOn ? ' on' : '') + '" data-i="' + i + '" aria-pressed="' + b.avOn + '">⚠️ Avaria</button>' +
       '<input class="entrada qtd js-q" data-i="' + i + '" type="number" inputmode="numeric" min="0" placeholder="0" value="' + esc(b.qtd) + '" aria-label="Quantidade de ' + esc(b.nome) + '">' +
-    '</span>' +
-    (function () {
-      if (aba !== 'sobra' && aba !== 'volta') return '';
-      var sd = saldoVolta(b.nome);
-      return sd ? '<span class="peq js-saldo" data-i="' + i + '" style="display:block;width:100%;margin-top:4px">' + saldoTxt(sd, b.qtd) + '</span>' : '';
-    })() + embBloco(b, i);
+    '</span>' + embBloco(b, i);
   if (b.avOn) {
     h += '<div class="av">' +
       '<div class="av__linha"><span class="av__rot" style="flex:1">Quantas peças avariadas?</span>' +
@@ -1187,24 +1151,29 @@ function ligarTudo() {
     if (p) document.getElementById('add-un').value = p.unidade || 'UN';
     if (p && p.terceirizado) document.getElementById('add-terc').checked = true;
   });
-  if ((aba === 'sobra' && !jaFeitas.sobra) || (aba === 'volta' && (voltaNova || !jaFeitas.voltas.length))) desenharLista();
+  if (aba === 'volta' && (voltaNova || !jaFeitas.voltas.length)) desenharLista();
   var bNv = document.getElementById('btn-nova-volta');
   if (bNv) bNv.addEventListener('click', function () { voltaNova = true; voltaBase = null; desenhar(); window.scrollTo(0, 0); });
 
-  /* 71: foto da carga */
+  /* 71: fotos da carga (mínimo 3) */
   var fcIn = document.getElementById('fc-in');
   if (fcIn) fcIn.addEventListener('change', function () {
     if (!this.files || !this.files.length) return;
-    var self = this; self.parentNode.firstChild.textContent = '⏳ ';
+    var self = this, alvo = itensBase; self.parentNode.firstChild.textContent = '⏳ ';
     comprimir(this.files[0]).then(function (f) {
-      rascPorCg[cargaSel]._fotoCarga = f;
+      fotosDe(alvo); (alvo._fotosCarga = alvo._fotosCarga || []).push(f);
+      alvo._fotoCarga = alvo._fotosCarga[0];
       desenhar();
     }).catch(function () { desenhar(); });
   });
-  var fcX = document.getElementById('fc-x');
-  if (fcX) fcX.addEventListener('click', function () {
-    delete rascPorCg[cargaSel]._fotoCarga;
-    desenhar();
+  Array.prototype.forEach.call(document.querySelectorAll('.js-fcx'), function (bx) {
+    bx.addEventListener('click', function () {
+      var fs2 = fotosDe(itensBase);
+      fs2.splice(num(bx.dataset.f), 1);
+      itensBase._fotoCarga = fs2[0];
+      if (!fs2.length) delete itensBase._fotoCarga;
+      desenhar();
+    });
   });
 
   /* fotos em tela cheia (lista editável e já enviada) */
@@ -1264,10 +1233,6 @@ function ligarTudo() {
       var elT = tela.querySelector('.js-eq2-total[data-i="' + i + '"]'), elP = tela.querySelector('.js-eq2-por[data-i="' + i + '"]');
       var porT = num(elP ? elP.value : 0);
       if (elT) elT.textContent = '= ' + fmt(num(itensBase[i].embQtd) * porT + num(itensBase[i].embSoltas)) + ' ' + (itensBase[i].unidade || 'UN');
-    }
-    if (t.classList.contains('js-q') && (aba === 'sobra' || aba === 'volta')) {
-      var sdV = saldoVolta(itensBase[i].nome), elS = tela.querySelector('.js-saldo[data-i="' + i + '"]');
-      if (sdV && elS) elS.innerHTML = saldoTxt(sdV, t.value);
     }
     if (t.classList.contains('js-avq')) itensBase[i].avQtd = t.value;
     if (t.classList.contains('js-avd')) itensBase[i].avDesc = t.value;
@@ -1410,10 +1375,15 @@ function montarEnvio() {
     status: 'Finalizado'
   };
   /* 71 + 73: foto da carga e relógio da descarga vão no registro */
+  if (aba === 'volta') {
+    var fv = fotosDe(itensBase);
+    if (fv.length) reg.dados = { foto_carga: fv[0], fotos_carga: fv };
+  }
   if (aba === 'chegada') {
     var rc = rascPorCg[cargaSel] || [];
+    var fcs = fotosDe(rc);
     var dados = {};
-    if (rc._fotoCarga) dados.foto_carga = rc._fotoCarga;
+    if (fcs.length) { dados.foto_carga = fcs[0]; dados.fotos_carga = fcs; }
     if (rc._ini) {
       var fimT = new Date();
       dados.descarga = { inicio: rc._ini, fim: fimT.toISOString(),
@@ -1432,9 +1402,12 @@ function enviar() {
   });
   var m = montarEnvio();
   if (!m) return;
-  if (aba === 'chegada' && !(rascPorCg[cargaSel] || {})._fotoCarga) {
-    alert('📷 Tire a FOTO DA CARGA (caminhão aberto) antes de finalizar — é o registro de como chegou.');
-    return;
+  if (aba === 'chegada' || aba === 'volta') {
+    var fts = fotosDe(aba === 'chegada' ? (rascPorCg[cargaSel] || {}) : itensBase);
+    if (fts.length < 3) {
+      alert('📷 São obrigatórias pelo menos 3 FOTOS do carregamento — você tem ' + fts.length + ' de 3.');
+      return;
+    }
   }
   if (aba === 'chegada') {
     var semContar = itensBase.filter(function (b) {
