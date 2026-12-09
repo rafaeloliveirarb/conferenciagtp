@@ -62,7 +62,7 @@
   .dia.hoje{color:var(--laranja)}
 
   .card{background:var(--cartao);border:1px solid var(--linha);border-left:6px solid var(--azul);
-    border-radius:14px;padding:12px 14px;flex:none}
+    border-radius:14px;padding:12px 14px;flex:none;overflow:hidden;min-width:0}
   .col.folga .card{border-left-color:var(--azul)}
   .col.carga .card{border-left-color:var(--verde)}
   .col.descarga .card{border-left-color:var(--laranja)}
@@ -71,18 +71,19 @@
   .card.feita{opacity:.5}
   .card b.tit{display:block;font-size:19px;font-weight:900;line-height:1.2;overflow-wrap:anywhere}
   .card.feita b.tit{text-decoration:line-through}
-  .card .sub{color:var(--mut);font-size:14.5px;margin-top:2px}
+  .card .sub{color:var(--mut);font-size:14.5px;margin-top:2px;overflow-wrap:anywhere;word-break:break-word;white-space:pre-line}
   .card .hora{color:var(--laranja);font-weight:900}
   .chip{display:inline-block;background:#101830;border:1px solid var(--linha);border-radius:9px;
-    padding:2px 10px;font-size:13.5px;font-weight:800;margin:5px 6px 0 0;white-space:nowrap}
+    padding:2px 10px;font-size:13.5px;font-weight:800;margin:5px 6px 0 0;white-space:nowrap;
+    max-width:100%;overflow:hidden;text-overflow:ellipsis;vertical-align:top}
   .chip.ok{border-color:var(--verde);color:var(--verde)}
   .chip.pend{border-color:var(--laranja);color:var(--laranja)}
   .chip.ruim{border-color:var(--vermelho);color:var(--vermelho)}
   .chip.st-FOLGA{border-color:var(--azul);color:var(--azul)}
   .chip.st-OUTRO{border-color:var(--vermelho);color:var(--vermelho)}
-  .cam{margin-top:7px;padding:6px 8px;border-radius:9px;background:#101830;font-size:15px}
+  .cam{margin-top:7px;padding:6px 8px;border-radius:9px;background:#101830;font-size:15px;overflow-wrap:anywhere}
   .cam.saiu{opacity:.65}
-  .equipe{margin-top:6px;font-size:14.5px;color:#C9D6F2}
+  .equipe{margin-top:6px;font-size:14.5px;color:#C9D6F2;overflow-wrap:anywhere}
   .equipe b{color:var(--txt)}
   .equipe.sem{color:var(--vermelho);font-weight:900}
   .vazio{color:var(--mut);font-weight:700;padding:14px 4px;font-size:16px}
