@@ -656,6 +656,8 @@
     painel.classList.add("trocando");
     setTimeout(function () {
       etapa = (etapa + 1) % (GRADE + 1);
+      /* voltou para a primeira tela: completou a volta — avisa o tv-rodizio */
+      if (etapa === 0) { try { if (window.parent !== window) window.parent.postMessage({ plenartTV: "ciclo", de: "conferencia" }, "*"); } catch (e) {} }
       aplicar();
       painel.classList.remove("trocando");
       agenda();
@@ -667,6 +669,12 @@
     timer = setTimeout(proxima, etapa === GRADE ? TEMPO_GRADE : TEMPO_SOLO);
   }
   window.__tvProxima = proxima;   /* para teste */
+  /* o tv-rodizio avisa quando este painel entra na tela: recomeça a volta do zero */
+  window.addEventListener("message", function (e) {
+    var d = e.data || {};
+    if (d.plenartTV !== "recomeca") return;
+    etapa = 0; aplicar(); agenda();
+  });
   aplicar(); agenda();
 
   carregar();
