@@ -644,6 +644,13 @@
     clearInterval(vozTimer); vozTimer = setInterval(falarConf, 30 * 60 * 1000);
     setTimeout(falarConf, 20000);
   })();
+  /* o tv-rodizio pede o anúncio: devolve o texto (quem fala é ele) */
+  window.addEventListener("message", function (e) {
+    var d = e.data || {};
+    if (d.plenartTV !== "fala?") return;
+    var t = textoVoz();
+    try { if (t && window.parent !== window) window.parent.postMessage({ plenartTV: "falar", texto: t }, "*"); } catch (e2) {}
+  });
 
   /* ---------------- rodízio das telas ---------------- */
   var painel = $("painel");
