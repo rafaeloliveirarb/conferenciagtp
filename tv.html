@@ -626,7 +626,13 @@
       speechSynthesis.cancel();
       var u = new SpeechSynthesisUtterance(txt);
       u.lang = "pt-BR"; u.rate = 0.95;
-      try { var v = speechSynthesis.getVoices().filter(function (v2) { return String(v2.lang).toLowerCase().indexOf("pt") === 0; })[0]; if (v) u.voice = v; } catch (e) {}
+      try {
+        var vs = speechSynthesis.getVoices().filter(function (v2) { return String(v2.lang).toLowerCase().indexOf("pt") === 0; });
+        var fem = ["thalita", "francisca", "luciana", "camila", "maria"], v = null;
+        for (var fi = 0; fi < fem.length && !v; fi++) v = vs.filter(function (v2) { return v2.name.toLowerCase().indexOf(fem[fi]) >= 0; })[0];
+        if (!v) v = vs.filter(function (v2) { return String(v2.lang).toLowerCase().indexOf("pt-br") === 0; })[0] || vs[0];
+        if (v) u.voice = v;
+      } catch (e) {}
       speechSynthesis.speak(u);
     } catch (e) {}
   }
